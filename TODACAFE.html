@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14120f">
+<title>LiveDish AI — Explore the Menu</title>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="modulepreload" href="https://unpkg.com/@google/model-viewer@4.0.0/dist/model-viewer.min.js">
+<script type="module" src="https://unpkg.com/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+<style>
+:root{--bg:#f7f4ee;--surface:#fffefa;--ink:#24231f;--muted:#6f6c64;--line:#e7e1d6;--brand:#a9673e;--brand-ink:#814a2c;--solid:#282720;--on-solid:#fff;--stage1:#fff;--stage2:#e9e2d5;--shadow:0 18px 55px rgba(48,39,28,.09)}
+:root[data-theme="dark"]{--bg:#14120f;--surface:#1e1b17;--ink:#f4efe6;--muted:#a9a296;--line:#343028;--brand:#d99362;--brand-ink:#eab08a;--solid:#f4efe6;--on-solid:#1b1915;--stage1:#4a4136;--stage2:#191612;--shadow:0 18px 55px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;transition:background .3s,color .3s}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:42px;padding:8px 14px;font-size:12px;font-weight:750;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.solid{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
+.topbar{position:sticky;top:0;z-index:15;height:68px;padding:0 clamp(12px,4vw,56px);display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{font-weight:850;font-size:18px;letter-spacing:-.6px;white-space:nowrap}.brand span{color:var(--brand)}
+.top-right{display:flex;gap:7px;align-items:center}
+.table-chip{font-size:11px;font-weight:800;color:var(--brand-ink);white-space:nowrap}
+.intro{padding:22px clamp(14px,4vw,56px) 16px;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.intro h1{margin:0 0 5px;font-size:clamp(25px,3.6vw,40px);letter-spacing:-1.4px}
+.intro p{margin:0;color:var(--muted);font-size:13px}
+.main{display:grid;grid-template-columns:minmax(300px,.7fr) minmax(0,1.3fr);gap:18px;align-items:start;padding:0 clamp(12px,4vw,56px) 36px;max-width:1600px;margin:auto}
+.search{width:100%;height:44px;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:0 16px;font-size:14px}
+.tabs{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:11px 0}
+.tabs button{white-space:nowrap}
+.dish-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.card{border-radius:16px;padding:7px;text-align:left;min-width:0}
+.card[aria-pressed="true"]{border:2px solid var(--brand);padding:6px}
+.thumb{display:grid;place-items:center;height:105px;border-radius:11px;background:#f0ece4;overflow:hidden;font-size:36px}
+.thumb img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.card strong{display:block;font-size:12px;line-height:1.35;margin:8px 2px 3px}
+.card small{display:block;color:var(--muted);font-size:11px;margin:0 2px 2px}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding:30px;line-height:1.7}
+.viewer-card{position:sticky;top:84px;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:16px;box-shadow:var(--shadow)}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:10px}
+.head h2{margin:0;font-size:22px;letter-spacing:-.6px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.tag{font-size:10px;font-weight:800;border-radius:999px;padding:4px 9px;border:1px solid var(--line);color:var(--brand-ink)}
+.nav{display:flex;gap:6px}.nav button{width:42px;padding:0;font-size:18px}
+.stage{position:relative;height:clamp(320px,52vh,600px);border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,var(--stage1),var(--stage2) 90%)}
+.stage:fullscreen{border-radius:0;height:100%}
+model-viewer{width:100%;height:100%;--poster-color:transparent;--progress-bar-color:var(--brand)}
+.status{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:750;background:var(--surface);border-radius:999px;padding:6px 12px;white-space:nowrap;pointer-events:none}
+.full{position:absolute;right:10px;bottom:10px}
+.ar-float{display:none;position:absolute;left:10px;bottom:10px}
+.tools{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
+.desc{font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 8px}
+.allergy{font-size:12px;margin:0 0 12px}
+.order{display:flex;gap:9px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.price{font-size:17px;font-weight:850;margin-right:auto}
+.qty{display:flex;align-items:center;gap:9px}.qty button{width:40px;padding:0;font-size:18px;min-height:40px}
+.qty span{min-width:18px;text-align:center;font-weight:800;font-size:13px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30}
+.drawer{position:fixed;z-index:31;right:0;top:0;height:100dvh;width:min(410px,100%);background:var(--surface);padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;transform:translateX(105%);visibility:hidden;transition:transform .25s,visibility .25s}
+.drawer.open{transform:none;visibility:visible}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.list{flex:1;overflow:auto}
+.line{border-bottom:1px solid var(--line);padding:12px 0;font-size:13px}
+textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;font-size:14px;resize:vertical}
+.toast{position:fixed;z-index:40;left:50%;bottom:22px;transform:translateX(-50%);background:var(--solid);color:var(--on-solid);padding:11px 17px;border-radius:18px;font-size:12px;width:max-content;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media(max-width:820px){
+ .main{grid-template-columns:1fr}
+ .viewer-card{order:-1;position:relative;top:auto;padding:12px}
+ .stage{height:clamp(280px,85vw,480px)}
+ .intro{padding-top:14px}.intro p{display:none}
+ .dish-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
+ .thumb{height:82px}
+}
+@media(max-width:420px){.brand{font-size:15px}.top-right button{padding:6px 10px}}
+/* Phones: dish picker docked at the bottom, viewer and order button on one screen */
+/* Controls shown over the camera in Android AR (WebXR) */
+.hud{display:none}
+model-viewer:is([ar-status="session-started"],[ar-status="object-placed"]) .hud{display:flex;position:absolute;align-items:center;color:#f4efe6;background:rgba(30,27,23,.9);border:1px solid #454036;pointer-events:auto}
+model-viewer:is([ar-status="session-started"],[ar-status="object-placed"]) .hud-top{top:calc(env(safe-area-inset-top,0px) + 12px);left:64px;right:136px;min-height:44px;padding:6px 12px;border-radius:18px;font-size:14px;line-height:1.25}
+model-viewer:is([ar-status="session-started"],[ar-status="object-placed"]) .hud-side{top:50%;transform:translateY(-50%);width:52px;height:52px;padding:0;justify-content:center;font-size:26px}
+.hud-prev{left:10px}.hud-next{right:10px}
+model-viewer:is([ar-status="session-started"],[ar-status="object-placed"]) .hud-order{top:calc(env(safe-area-inset-top,0px) + 12px);right:10px;min-height:44px;padding:8px 12px;background:#f4efe6;color:#1b1915;white-space:nowrap}
+.hud-exit{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:10px;width:44px;height:44px;padding:0;background:rgba(30,27,23,.9);color:#f4efe6;border-color:#454036;font-size:18px;pointer-events:auto}
+/* Order panel while it is open over the camera */
+model-viewer .drawer.open,model-viewer .overlay{pointer-events:auto}
+model-viewer:is([ar-status="session-started"],[ar-status="object-placed"]) .hud-bottom{left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);gap:7px;padding:10px 12px;border-radius:22px}
+/* Order bar: starts at the bottom, up 50px after 1s, back down 12s later */
+model-viewer:is([ar-status="session-started"],[ar-status="object-placed"]) .hud-bottom{transition:transform .3s}
+model-viewer:is([ar-status="session-started"],[ar-status="object-placed"]) .hud-bottom.raised{transform:translateY(-50px)}
+.hud-bottom strong{font-size:20px;margin-right:auto}
+.hud-bottom button{width:38px;padding:0;background:transparent;color:#f4efe6;border-color:#454036;font-size:18px}
+.hud-bottom span{min-width:16px;text-align:center;font-weight:800}
+.hud-bottom .hud-add{width:auto;padding:8px 13px;background:#f4efe6;color:#1b1915;font-size:12px;white-space:nowrap}
+
+@media(max-width:820px){
+ .topbar{height:56px}
+ .intro{display:none}
+ .main{display:block;padding:8px 8px calc(160px + env(safe-area-inset-bottom))}
+ .viewer-card{display:flex;flex-direction:column;padding:10px;scroll-margin-top:64px}
+ .head{margin-bottom:8px;align-items:center}.head h2{font-size:17px;line-height:1.2}.tags{display:none}
+ .stage{height:calc(100dvh - 325px);min-height:220px;max-height:none}
+ .order{order:1;border:0;padding:10px 0 0;flex-wrap:nowrap;gap:7px}
+ .price{font-size:20px;line-height:1.2}
+ .qty{gap:4px}.qty button{width:36px}
+ .order>.solid{white-space:nowrap;padding:8px 12px}
+ .tools,.desc,.allergy{display:none}
+ .ar-float{display:block}
+ .menu{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.12);padding:0 8px calc(8px + env(safe-area-inset-bottom))}
+ .search{display:none}
+ .tabs{padding:7px 0;gap:6px}.tabs button{min-height:36px;padding:5px 13px}
+ .dish-grid{display:flex;overflow-x:auto;gap:7px;scrollbar-width:none;position:relative}
+ .card{flex:0 0 96px;padding:4px;border-radius:12px;text-align:center}
+ .card[aria-pressed="true"]{padding:3px}
+ .thumb{height:54px}
+ .card strong{font-size:10px;margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .card small{display:none}
+ .dish-grid .empty{padding:14px}
+ .toast{bottom:calc(165px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">LiveDish <span>AI</span></div>
+  <div class="top-right">
+    <span class="table-chip" id="tableChip" hidden></span>
+    <button id="themeBtn" aria-label="Toggle dinner mode">🌙</button>
+    <button class="solid" id="openCart">🛒 <span id="cartCount">0</span></button>
+  </div>
+</header>
+
+<section class="intro">
+  <div><h1>See it before you taste it.</h1><p>Spin it, zoom in, place it on your table.</p></div>
+  <button id="surpriseBtn">🎲 Surprise me</button>
+</section>
+
+<main class="main">
+  <section class="menu" aria-label="Restaurant menu">
+    <input class="search" id="search" type="search" placeholder="Search all dishes…" aria-label="Search all dishes" autocomplete="off">
+    <nav class="tabs" id="tabs" aria-label="Food categories"></nav>
+    <div class="dish-grid" id="grid"></div>
+  </section>
+
+  <section class="viewer-card" id="viewerCard" aria-label="Selected dish">
+    <div class="head">
+      <div><h2 id="title"></h2><div class="tags" id="tags"></div></div>
+      <div class="nav"><button id="prevBtn" aria-label="Previous dish">‹</button><button id="nextBtn" aria-label="Next dish">›</button></div>
+    </div>
+    <div class="stage" id="stage">
+      <model-viewer id="viewer" loading="eager" camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="16deg"
+        shadow-intensity="1" shadow-softness="0.8" exposure="0.9" environment-image="neutral" tone-mapping="neutral"
+        touch-action="pan-y" ar ar-modes="webxr scene-viewer quick-look">
+        <span slot="ar-button"></span>
+        <button class="hud-exit" slot="exit-webxr-ar-button" aria-label="Exit AR">✕</button>
+        <button class="hud hud-order" id="hudCart">🛒 Your order · <span id="hudCount">0</span></button>
+        <div class="hud hud-top"><strong id="hudTitle"></strong></div>
+        <button class="hud hud-side hud-prev" id="hudPrev" aria-label="Previous dish">‹</button>
+        <button class="hud hud-side hud-next" id="hudNext" aria-label="Next dish">›</button>
+        <div class="hud hud-bottom">
+          <strong id="hudPrice"></strong>
+          <button id="hudMinus" aria-label="Decrease quantity">−</button><span id="hudQty">1</span><button id="hudPlus" aria-label="Increase quantity">+</button>
+          <button class="hud-add" id="hudAdd">Add to order</button>
+        </div>
+      </model-viewer>
+      <div class="status" id="status" role="status"></div>
+      <button class="ar-float" id="arFloat">📱 View on table</button>
+      <button class="full" id="fullBtn" aria-label="Full screen">⛶</button>
+    </div>
+    <div class="tools">
+      <button class="solid" id="arBtn">📱 See it on your table</button>
+      <button id="topBtn">Top view</button>
+      <button id="closeBtn">Close-up</button>
+      <button id="resetBtn">Reset</button>
+      <button id="rotateBtn" aria-pressed="true">Pause spin</button>
+      <button id="shareBtn">Share dish</button>
+    </div>
+    <p class="desc" id="desc"></p>
+    <p class="allergy" id="allergy"></p>
+    <div class="order">
+      <div class="price" id="price"></div>
+      <div class="qty"><button id="minus" aria-label="Decrease quantity">−</button><span id="qty">1</span><button id="plus" aria-label="Increase quantity">+</button></div>
+      <button class="solid" id="addBtn">Add to order</button>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Your order">
+  <div class="row"><h2>Your order</h2><button id="closeCart" aria-label="Close">✕</button></div>
+  <div class="list" id="list"></div>
+  <div style="font-size:12px">Allergies? Please ask our staff before ordering.</div>
+  <textarea id="note" rows="2" placeholder="Note for the kitchen (less spicy, no onion…)"></textarea>
+  <div class="row"><strong>Subtotal</strong><strong id="total"></strong></div>
+  <button class="solid" id="checkout">Send order on WhatsApp</button>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ===== EDIT THIS SECTION =====
+   price: number in rupees (0 = "Price on request")
+   veg: true / false / null (null = no label)
+   allergens: confirm with the kitchen, e.g. "Gluten, Dairy"
+   serves / prep: e.g. "Serves 2" / "15 min"
+   Files: 3d-model/<folder>/<folder>.{glb,usdz,png}                  */
+const WHATSAPP = ""; // with country code, e.g. "919876543210"
+const DISHES = [
+  // Starters
+  {id:"fried-calamari",cat:"Starters",name:"Fried Calamari",folder:"Fried-Calamari",price:399,veg:false,allergens:"",serves:"",prep:"",desc:"A crispy seafood starter."},
+  {id:"golden-garden-cakes",cat:"Starters",name:"Golden Garden Cakes",folder:"Golden-Garden-Cakes",price:279,veg:null,allergens:"",serves:"",prep:"",desc:"Golden cakes with a garden-fresh touch."},
+  {id:"seasoned-soft-boiled-eggs",cat:"Starters",name:"Seasoned Soft Boiled Eggs",folder:"Seasoned-Soft-Boiled-Eggs",price:199,veg:false,allergens:"",serves:"",prep:"",desc:"Soft boiled eggs with seasoning."},
+  {id:"egg-stuffed-bread-bowls",cat:"Starters",name:"Egg Stuffed Bread Bowls",folder:"Egg-Stuffed-Bread-Bowls",price:249,veg:false,allergens:"",serves:"",prep:"",desc:"Bread bowls filled with egg."},
+  // Main course
+  {id:"cheesy-prawn-bread-bowl",cat:"Main course",name:"Cheesy Prawn Stuffed Bread Bowl",folder:"Cheesy-Prawn-Stuffed-Bread-Bowl",price:499,veg:false,allergens:"",serves:"",prep:"",desc:"A bread bowl filled with cheesy prawns."},
+  {id:"golden-herb-grilled-chicken",cat:"Main course",name:"Golden Herb Grilled Chicken",folder:"Golden-Herb-Grilled-Chicken",price:549,veg:false,allergens:"",serves:"",prep:"",desc:"Grilled chicken with herbs."},
+  {id:"spicy-coastal-prawn-noodles",cat:"Main course",name:"Spicy Coastal Prawn Noodles",folder:"Spicy-Coastal-Prawn-Noodles",price:429,veg:false,allergens:"",serves:"",prep:"",desc:"Spicy noodles with prawns."},
+  {id:"ocean-pearl-delight",cat:"Main course",name:"Ocean Pearl Delight",folder:"Ocean-Pearl-Delight",price:479,veg:null,allergens:"",serves:"",prep:"",desc:"A house speciality."},
+  // Desserts
+  {id:"cheesy-green-lasagne",cat:"Desserts",name:"Cheesy Green Lasagne",folder:"Cheesy-Green-Lasagne",price:449,veg:null,allergens:"",serves:"",prep:"",desc:"A layered, cheesy green lasagne."},
+  {id:"pinocchio-tiramisu",cat:"Desserts",name:"Pinocchio Tiramisu",folder:"Pinocchio-Tiramisu",price:299,veg:null,allergens:"",serves:"",prep:"",desc:"A beautiful tiramisu dessert."},
+  {id:"pistachio-bigne",cat:"Desserts",name:"Pistachio Sauce Bigné with Ricotta",folder:"Pistachio-Sauce-Bigne-with-Ricotta",price:599,veg:null,allergens:"",serves:"",prep:"",desc:"Bigné with ricotta and pistachio sauce."}
+];
+/* ============================= */
+
+const $ = id => document.getElementById(id);
+const viewer = $("viewer");
+const path = (d,ext) => `3d-model/${d.folder}/${d.folder}.${ext}`;
+const money = v => "₹" + v.toLocaleString("en-IN");
+const priceText = d => d.price > 0 ? money(d.price) : "Price on request";
+const store = {
+  get(k,f){try{return JSON.parse(localStorage.getItem("livedish:"+k)) ?? f}catch{return f}},
+  set(k,v){try{localStorage.setItem("livedish:"+k,JSON.stringify(v))}catch{}}
+};
+const table = (new URLSearchParams(location.search).get("table") || "").replace(/[^\w-]/g,"").slice(0,8);
+const inAR = () => ["session-started","object-placed"].includes(viewer.getAttribute("ar-status"));
+const fromHash = () => DISHES.find(d => d.id === location.hash.slice(1));
+
+let cat = "All", vegOnly = false, selected = fromHash() || DISHES[0], qty = 1, toastTimer;
+let cart = store.get("cart:"+table, {});          // {dishId: quantity}
+for (const id in cart) if (!DISHES.some(d => d.id === id)) delete cart[id];
+
+function toast(msg){
+  $("toast").textContent = msg; $("toast").classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2600);
+}
+function visible(){
+  const q = $("search").value.trim().toLowerCase();
+  return DISHES.filter(d => (q ? d.name.toLowerCase().includes(q) : cat === "All" || d.cat === cat) && (!vegOnly || d.veg === true));
+}
+function renderTabs(){
+  const cats = ["All", ...new Set(DISHES.map(d => d.cat))];
+  $("tabs").innerHTML = cats.map(c => `<button data-cat="${c}" class="${c===cat?"solid":""}" aria-pressed="${c===cat}">${c}</button>`).join("")
+    + (DISHES.some(d => d.veg === true) ? `<button data-veg class="${vegOnly?"solid":""}" aria-pressed="${vegOnly}">🟢 Veg only</button>` : "");
+}
+function renderGrid(){
+  const items = visible();
+  $("grid").innerHTML = items.length ? items.map(d => `
+    <button class="card" data-id="${d.id}" aria-pressed="${d.id===selected.id}">
+      <span class="thumb"><img src="${path(d,"png")}" alt="" loading="lazy" onerror="this.parentNode.textContent='🍽️'"></span>
+      <strong>${d.name}</strong><small>${priceText(d)}${cart[d.id] ? ` · ${cart[d.id]} in order` : ""}</small>
+    </button>`).join("") : `<div class="empty">No dishes match. Try another search or category.</div>`;
+  const on = $("grid").querySelector('[aria-pressed="true"]');
+  if (on) $("grid").scrollLeft = on.offsetLeft - ($("grid").clientWidth - on.offsetWidth) / 2;
+}
+function view(orbit="0deg 70deg 105%", fov="30deg"){ viewer.cameraOrbit = orbit; viewer.fieldOfView = fov; }
+function select(d, {scroll=false}={}){
+  const changed = viewer.getAttribute("src") !== path(d,"glb");
+  selected = d; setQty(1);
+  $("hudTitle").textContent = d.name; $("hudPrice").textContent = priceText(d);
+  $("title").textContent = d.name; $("desc").textContent = d.desc; $("price").textContent = priceText(d);
+  $("allergy").textContent = d.allergens ? "Contains: " + d.allergens : "Allergies? Please ask our staff before ordering.";
+  $("tags").innerHTML = [d.cat, d.veg===true?"🟢 Veg":d.veg===false?"🔴 Non-veg":"", d.serves, d.prep && "⏱ "+d.prep]
+    .filter(Boolean).map(t => `<span class="tag">${t}</span>`).join("");
+  if (changed) {
+    $("status").hidden = false; $("status").textContent = "Plating your dish…";
+    viewer.poster = path(d,"png"); viewer.src = path(d,"glb");
+    // The part after # adds a title, price and "Add to order" banner in iPhone AR
+    const banner = new URLSearchParams({callToAction:"Add to order", checkoutTitle:d.name, checkoutSubtitle:"LiveDish AI", price:priceText(d)}).toString().replace(/\+/g,"%20");
+    viewer.setAttribute("ios-src", path(d,"usdz") + "#" + banner); viewer.alt = "3D model of " + d.name;
+    if (!inAR()) { viewer.cameraTarget = "auto"; view(); }
+  }
+  history.replaceState(null, "", "#" + d.id);
+  renderGrid();
+  if (scroll && matchMedia("(max-width:820px)").matches) $("viewerCard").scrollIntoView({behavior:"smooth"});
+}
+function step(n){
+  const list = !inAR() && visible().length ? visible() : DISHES;
+  const i = list.findIndex(d => d.id === selected.id);
+  select(list[i < 0 ? 0 : (i + n + list.length) % list.length]);
+}
+function renderCart(){
+  const items = DISHES.filter(d => cart[d.id]);
+  const total = items.reduce((s,d) => s + d.price*cart[d.id], 0);
+  const unpriced = items.some(d => !d.price);
+  $("cartCount").textContent = $("hudCount").textContent = items.reduce((s,d) => s + cart[d.id], 0);
+  $("total").textContent = unpriced ? (total ? money(total) + " + unpriced items" : "To be confirmed") : money(total);
+  $("list").innerHTML = items.length ? items.map(d => `
+    <div class="line row"><div><strong>${d.name}</strong>${d.allergens ? "<br>Contains: "+d.allergens : ""}<br>${d.price ? money(d.price*cart[d.id]) : "Price on request"}</div>
+    <div class="qty"><button data-id="${d.id}" data-n="-1" aria-label="One less ${d.name}">−</button><span>${cart[d.id]}</span><button data-id="${d.id}" data-n="1" aria-label="One more ${d.name}">+</button></div></div>`).join("")
+    : `<div class="empty">Your order is empty.<br>Pick a dish to get started.</div>`;
+}
+function change(id, n){
+  cart[id] = Math.min(99, (cart[id] || 0) + n);
+  if (cart[id] <= 0) delete cart[id];
+  store.set("cart:"+table, cart); renderCart(); renderGrid();
+}
+function drawer(open){
+  $("drawer").classList.toggle("open", open); $("overlay").hidden = !open;
+  if (!open && !inAR()) $("openCart").focus();
+}
+function theme(t){
+  document.documentElement.dataset.theme = t; $("themeBtn").textContent = t === "dark" ? "☀️" : "🌙";
+}
+
+$("tabs").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if ("veg" in b.dataset) vegOnly = !vegOnly; else { cat = b.dataset.cat; $("search").value = ""; }
+  renderTabs();
+  const list = visible();
+  if (list.length && !list.includes(selected)) select(list[0]); else renderGrid();
+};
+$("search").oninput = renderGrid;
+$("grid").onclick = e => { const b = e.target.closest(".card"); if (b) select(DISHES.find(d => d.id === b.dataset.id), {scroll:true}); };
+$("list").onclick = e => { const b = e.target.closest("button"); if (b) change(b.dataset.id, +b.dataset.n); };
+$("prevBtn").onclick = () => step(-1);
+$("nextBtn").onclick = () => step(1);
+$("surpriseBtn").onclick = () => {
+  const others = DISHES.filter(d => d.id !== selected.id && (!vegOnly || d.veg === true));
+  if (!others.length) return;
+  const d = others[Math.floor(Math.random()*others.length)];
+  cat = "All"; $("search").value = ""; renderTabs(); select(d, {scroll:true}); toast("Try the " + d.name);
+};
+function setQty(n){ qty = Math.max(1, Math.min(99, n)); $("qty").textContent = $("hudQty").textContent = qty; }
+$("minus").onclick = $("hudMinus").onclick = () => setQty(qty-1);
+$("plus").onclick = $("hudPlus").onclick = () => setQty(qty+1);
+$("hudPrev").onclick = () => step(-1);
+$("hudNext").onclick = () => step(1);
+$("hudAdd").onclick = () => {
+  change(selected.id, qty);
+  $("hudAdd").textContent = "Added ✓";
+  setTimeout(() => $("hudAdd").textContent = "Add to order", 1500);
+};
+// Only things inside <model-viewer> show over the camera, so the order panel moves in during AR
+const orderParts = [$("overlay"), $("drawer"), $("toast")];
+function placeOrderParts(intoAR){
+  if (intoAR) viewer.append(...orderParts);
+  else if (viewer.contains($("drawer"))) {
+    drawer(false);
+    const script = document.querySelector("body > script");
+    orderParts.forEach(el => document.body.insertBefore(el, script));
+  }
+}
+$("hudCart").onclick = () => drawer(true);
+[$("overlay"), $("drawer")].forEach(el => el.addEventListener("beforexrselect", e => e.preventDefault()));
+
+// In AR, move the order bar up for a while, then put it back
+let barTimers = [];
+viewer.addEventListener("ar-status", e => {
+  const status = e.detail.status;
+  if (status === "object-placed") return;   // keep the timers running
+  placeOrderParts(status === "session-started");
+  const bar = viewer.querySelector(".hud-bottom");
+  barTimers.forEach(clearTimeout); barTimers = []; bar.classList.remove("raised");
+  if (status === "session-started") barTimers = [
+    setTimeout(() => bar.classList.add("raised"), 1000),
+    setTimeout(() => bar.classList.remove("raised"), 13000)
+  ];
+});
+// Stops a tap on these controls from also moving the dish
+viewer.querySelectorAll(".hud").forEach(el => el.addEventListener("beforexrselect", e => e.preventDefault()));
+
+viewer.addEventListener("quick-look-button-tapped", () => { change(selected.id, 1); toast(`${selected.name} added`); });
+$("addBtn").onclick = () => { change(selected.id, qty); toast(`${qty} × ${selected.name} added`); };
+$("topBtn").onclick = () => view("0deg 5deg 105%");
+$("closeBtn").onclick = () => view("20deg 65deg 70%", "22deg");
+$("resetBtn").onclick = () => { viewer.cameraTarget = "auto"; view(); };
+$("rotateBtn").onclick = () => {
+  const on = viewer.toggleAttribute("auto-rotate");
+  $("rotateBtn").textContent = on ? "Pause spin" : "Start spin"; $("rotateBtn").setAttribute("aria-pressed", on);
+};
+$("arBtn").onclick = async () => {
+  if (!viewer.canActivateAR) return toast("Open this menu on your phone to place the dish on your table.");
+  try { await viewer.activateAR(); } catch { toast("AR could not start on this device."); }
+};
+$("arFloat").onclick = () => $("arBtn").click();
+$("fullBtn").onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if ($("stage").requestFullscreen) $("stage").requestFullscreen();
+  else toast("Full screen isn't supported in this browser.");
+};
+$("shareBtn").onclick = async () => {
+  const url = location.href.split("#")[0] + "#" + selected.id;
+  try {
+    if (navigator.share) await navigator.share({title:selected.name, url});
+    else { await navigator.clipboard.writeText(url); toast("Link copied"); }
+  } catch (e) { if (e.name !== "AbortError") toast("Couldn't share this link."); }
+};
+$("themeBtn").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; theme(t); store.set("theme", t); };
+$("openCart").onclick = () => { drawer(true); setTimeout(() => $("closeCart").focus(), 50); };
+$("closeCart").onclick = $("overlay").onclick = () => drawer(false);
+addEventListener("keydown", e => { if (e.key === "Escape" && $("drawer").classList.contains("open")) drawer(false); });
+addEventListener("hashchange", () => { const d = fromHash(); if (d) select(d); });
+$("checkout").onclick = () => {
+  const items = DISHES.filter(d => cart[d.id]);
+  if (!items.length) return toast("Add a dish first.");
+  if (!WHATSAPP) return toast("Add the restaurant WhatsApp number in the code to enable ordering.");
+  const note = $("note").value.trim();
+  const text = [table ? `Order for table ${table}:` : "Hello! I would like to order:",
+    ...items.map(d => `• ${cart[d.id]} × ${d.name}`), note && `Note: ${note}`,
+    "Please confirm availability and total."].filter(Boolean).join("\n");
+  window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+};
+viewer.addEventListener("progress", e => { if (!$("status").hidden) $("status").textContent = `Plating your dish… ${Math.round(e.detail.totalProgress*100)}%`; });
+viewer.addEventListener("load", () => { $("status").hidden = true; warmUp(); });
+
+// After the first dish appears, fetch the others quietly, one at a time, so switching is quicker.
+let warmed = false;
+async function warmUp(){
+  const net = navigator.connection;
+  if (warmed || net?.saveData || /2g/.test(net?.effectiveType || "")) return;
+  warmed = true;
+  for (const d of DISHES) {
+    if (d.id === selected.id) continue;
+    try { await (await fetch(path(d,"glb"), {priority:"low"})).blob(); } catch {}
+  }
+}
+viewer.addEventListener("error", () => { $("status").hidden = false; $("status").textContent = "3D view unavailable for this dish"; });
+
+if (table) { $("tableChip").textContent = "Table " + table; $("tableChip").hidden = false; }
+theme(store.get("theme", "dark"));
+renderTabs(); renderCart(); select(selected);
+</script>
+</body>
+</html>
